@@ -74,9 +74,9 @@ public class SigreService {
           where sd.status='APROVADA' and sd.data between ? and ?
           group by sd.data, sd.turno
         )
-        select gen_random_uuid() id, d.data, t.turno, t.horario, 'Laboratório SR2' local, null::varchar curso, 15 capacidade_maxima,
-          coalesce(o.ocupadas,0) ocupadas, greatest(15 - coalesce(o.ocupadas,0), 0) disponiveis,
-          case when 15 - coalesce(o.ocupadas,0) <= 0 then 'ESGOTADA' else 'ABERTA' end situacao
+        select gen_random_uuid() id, d.data, t.turno, t.horario, 'Laboratório SR2' local, null::varchar curso, 20 capacidade_maxima,
+          coalesce(o.ocupadas,0) ocupadas, greatest(20 - coalesce(o.ocupadas,0), 0) disponiveis,
+          case when 20 - coalesce(o.ocupadas,0) <= 0 then 'ESGOTADA' else 'ABERTA' end situacao
         from dias d cross join turnos t
         left join ocupacao o on o.data=d.data and o.turno=t.turno
         """ + (filtroTurno == null ? "" : "where t.turno = ?\n") + "order by d.data, t.horario";
@@ -129,8 +129,8 @@ public class SigreService {
       if (data.data().getDayOfWeek() == DayOfWeek.SATURDAY || data.data().getDayOfWeek() == DayOfWeek.SUNDAY) {
         throw new IllegalArgumentException("Sábados e domingos não podem ser solicitados");
       }
-      if (data.data().isBefore(LocalDate.now().plusDays(3))) {
-        throw new IllegalArgumentException("A data da reposição deve ter antecedência mínima de 3 dias");
+      if (data.data().isBefore(LocalDate.now().plusDays(1))) {
+        throw new IllegalArgumentException("A data da reposição deve ter antecedência mínima de 1 dia");
       }
       jdbc.update("insert into solicitacao_datas(solicitacao_id, data, turno) values (?, ?, ?)", solicitacaoId, data.data(), data.turno());
     }
@@ -437,7 +437,7 @@ public class SigreService {
     return jdbc.queryForObject("""
         insert into vagas_reposicao(data, turno, horario, local, curso_id, capacidade_maxima, situacao)
         select data, turno, case turno when 'MANHA' then '08:00'::time when 'TARDE' then '14:00'::time else '19:00'::time end,
-          'Laboratório SR2', null, 15, 'ABERTA'
+          'Laboratório SR2', null, 20, 'ABERTA'
         from solicitacao_datas where id=? returning id
         """, UUID.class, solicitacaoDataId);
   }
